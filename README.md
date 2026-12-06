@@ -1,21 +1,30 @@
 # HackerMap
 
-HackerMap is a static, browser-based cybersecurity visualization. It generates synthetic attack events locally and displays them as animated routes on an interactive 3D globe.
+HackerMap is a browser-based visualization of **synthetic cybersecurity events**. It renders simulated source-to-destination routes on an interactive 3D globe and summarizes generated events in a live feed.
 
-> **Simulation only:** HackerMap does not receive real threat telemetry, monitor networks, contact honeypots, scan hosts, or perform attacks. All events, locations, statistics, and routes are generated in the browser. Treat them as illustrative data only.
+> [!IMPORTANT]
+> **Simulation only — not a threat-intelligence product.** HackerMap does not receive real threat telemetry, ingest real network telemetry, identify real attackers, monitor infrastructure, scan hosts, contact honeypots, or execute attacks. Events, IP addresses, locations, ports, severities, and statistics are generated locally in the browser and are illustrative only.
 
-## Capabilities
+## Features
 
 - Interactive 3D globe with animated event routes.
-- Synthetic DDoS, port-scan, brute-force, malware, SQL injection, and XSS event categories.
-- Simulated source and target locations, ports, severity levels, feed entries, and aggregate statistics.
-- Bounded event history, globe arcs, feed entries, and scheduled burst events.
+- Simulated DDoS, port-scan, brute-force, malware, SQL injection, and XSS categories.
+- Synthetic source and destination locations, ports, severity levels, and timestamps.
+- Live event feed with keyboard-accessible controls to focus the globe on a simulated destination.
+- Aggregate counters for events per minute, total events, uptime, top simulated origins, event types, and ports.
+- Bounded event history, feed entries, globe arcs, and burst timers.
 - Responsive layout and reduced-motion support.
-- No backend, database, build system, or runtime application dependencies beyond the pinned globe.gl CDN script.
+- No backend, database, account system, or build step.
 
 ## Run locally
 
-A modern browser and a local HTTP server are recommended. Node.js is only needed for the optional repository checks.
+### Requirements
+
+- A modern browser with WebGL support.
+- Python 3 for the local static server.
+- Node.js 20 or newer for repository checks.
+
+### Start the application
 
 ```bash
 git clone https://github.com/krishnashahane/hackermap.git
@@ -25,61 +34,109 @@ python3 -m http.server 8080
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080).
 
-You can also deploy the static files to GitHub Pages or another static host. The globe library and its imagery are loaded from jsDelivr, so an internet connection is required for the full visualization. If the library fails to load, the page displays an error instead of starting the simulation.
+Use any static HTTP server if preferred. Opening `index.html` directly with a `file://` URL is not recommended.
 
-## Synthetic data
+### Runtime dependency and network access
 
-Generated IP addresses use the RFC 5737 documentation-only ranges:
+The 3D globe is loaded from the version-pinned [globe.gl 2.46.2 package on jsDelivr](https://www.jsdelivr.com/package/npm/globe.gl). Globe textures are loaded from the compatible `three-globe@2` package. Google Fonts provides the interface typography.
+
+An internet connection is required for the full visualization. If a CDN is blocked or unavailable, the globe cannot initialize and the page displays an explanatory error. The application has no API or backend dependency.
+
+## How the simulation works
+
+1. The browser selects source and destination locations from a fixed in-code dataset.
+2. It selects an event category and severity using weighted random selection.
+3. It generates documentation-only IP addresses and a destination port.
+4. It draws the synthetic event as an animated arc and adds it to the feed.
+5. It updates aggregate statistics on a fixed interval.
+
+Generated IP addresses use the documentation-only ranges reserved by [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737):
 
 - `192.0.2.0/24`
 - `198.51.100.0/24`
 - `203.0.113.0/24`
 
-These addresses are reserved for examples and documentation. The country and city labels are illustrative source/target selections from a fixed in-code dataset; they do not represent observed attribution or the location of real attackers.
-
-## Quality checks
-
-The project intentionally has no third-party development dependencies. With Node.js 20 or newer:
-
-```bash
-npm test
-npm run check
-```
-
-- `npm test` runs built-in Node.js tests for the static application contract and security-sensitive invariants.
-- `npm run check` performs a JavaScript syntax check.
-
-GitHub Actions runs these checks for pushes and pull requests to `main`.
-
-## Security and operational notes
-
-- Dynamic feed and chart values are written with safe DOM APIs.
-- Globe tooltip values are HTML-escaped before being passed to the globe library.
-- The globe.gl script is version-pinned and constrained by a Content Security Policy.
-- No user input is evaluated or executed.
-- Simulation history, visible feed entries, active arcs, and pending burst timers are bounded or cleaned up.
-- Timers stop on page exit and while the tab is hidden, and resume when it returns.
-- Local `style.css` and `app.js` use a `?v=<package version>` query so browsers fetch fresh copies after a release; bump it together with `package.json`.
-- Globe textures are loaded from `three-globe@2` (version-ranged, not "latest").
-- Reduced-motion preferences disable continuous globe rotation and decorative animation.
-
-For production hosting, configure HTTP response headers at the hosting layer as well. In particular, set `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and a `frame-ancestors` directive in the HTTP Content-Security-Policy header. The `frame-ancestors` directive is not enforced when supplied through a CSP meta element.
+These addresses are not public attacker or victim addresses. Geographic labels are illustrative and must not be interpreted as attribution.
 
 ## Project structure
 
 ```text
 hackermap/
-├── .github/dependabot.yml
-├── .github/workflows/quality.yml
-├── tests/quality.test.mjs
+├── .github/
+│   ├── dependabot.yml
+│   └── workflows/
+│       ├── codeql.yml
+│       └── quality.yml
+├── tests/
+│   └── quality.test.mjs
 ├── app.js
 ├── index.html
 ├── style.css
 ├── package.json
+├── SECURITY.md
 ├── README.md
 └── LICENSE
 ```
 
+## Quality checks
+
+The project uses Node.js built-in tooling and does not require installing npm packages.
+
+```bash
+npm run check
+npm test
+```
+
+- `npm run check` checks JavaScript syntax.
+- `npm test` runs automated quality and security-invariant tests.
+
+GitHub Actions runs quality checks for pushes and pull requests targeting `main`. CodeQL performs scheduled and change-triggered static analysis of the JavaScript code. Dependabot checks GitHub Actions and npm dependencies for updates.
+
+## Security
+
+Current controls include:
+
+- A restrictive Content Security Policy with a version-pinned globe.gl script source.
+- No `eval()`, `new Function()`, or dynamic HTML injection for feed and chart rendering.
+- HTML escaping for values passed into globe tooltip markup.
+- DOM text APIs for generated feed and statistics content.
+- Documentation-only IP address ranges instead of real public IPs.
+- Bounded event history, feed items, and active globe arcs.
+- Cleanup of simulation intervals and pending burst timers.
+- Pausing the simulation when the browser tab is hidden and resuming when it becomes visible.
+- Reduced-motion behavior for users who request less animation.
+
+See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance.
+
+### Caching
+
+The application does not register a service worker or maintain an application-managed Cache Storage, IndexedDB, or local-storage cache. Local CSS and JavaScript assets use a version query string tied to `package.json` so browsers request fresh assets after a release.
+
+If a browser displays an older deployment, perform a hard refresh:
+
+- macOS: `Cmd + Shift + R`
+- Windows/Linux: `Ctrl + Shift + R`
+
+If stale files persist, purge the cache at the static hosting provider or CDN serving the deployment. Cache headers are controlled by that hosting layer, not by this browser-only application.
+
+### Production hosting
+
+Configure HTTP response headers at the hosting layer. Recommended headers include:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- A restrictive `Permissions-Policy`
+- A response-header Content Security Policy with an appropriate `frame-ancestors` directive
+
+The `frame-ancestors` directive is not enforced when delivered through a CSP meta element. Review the CSP against the actual hosting environment before deployment.
+
+## Limitations
+
+- Events and metrics are generated in the browser; they are not real-world observations.
+- The fixed location dataset is illustrative and does not establish the origin of cyber activity.
+- The globe requires WebGL and external CDN access.
+- This is a static, single-browser simulation with no server-side persistence or shared live state.
+
 ## License
 
-MIT.
+Distributed under the MIT License. See [LICENSE](LICENSE).
