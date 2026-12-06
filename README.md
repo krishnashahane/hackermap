@@ -3,7 +3,7 @@
 HackerMap is a browser-based visualization of **synthetic cybersecurity events**. It renders simulated source-to-destination routes on an interactive 3D globe and summarizes generated events in a live feed.
 
 > [!IMPORTANT]
-> **Simulation only — not a threat-intelligence product.** HackerMap does not ingest real network telemetry, identify real attackers, monitor infrastructure, scan hosts, contact honeypots, or execute attacks. Events, IP addresses, locations, ports, severities, and statistics are generated locally in the browser and are illustrative only.
+> **Simulation only — not a threat-intelligence product.** HackerMap does not receive real threat telemetry, ingest real network telemetry, identify real attackers, monitor infrastructure, scan hosts, contact honeypots, or execute attacks. Events, IP addresses, locations, ports, severities, and statistics are generated locally in the browser and are illustrative only.
 
 ## Features
 
