@@ -2,3 +2,10 @@
 node_modules/
 dist/
 *.log
+.env
+.env.*
+.cache/
+.parcel-cache/
+coverage/
+.npm/
+*.tgz
