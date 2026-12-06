@@ -1,5 +1,5 @@
 // ============================================================
-// CYBER THREAT MAP — Real-Time Global Hacker Map
+// HACKERMAP — Simulated Global Cyber Activity (synthetic data only)
 // ============================================================
 
 // --- CONFIG ---
@@ -17,6 +17,10 @@ const CONFIG = {
     MAX_HISTORY: 600,
     GLOBE_ROTATE_SPEED: 0.3,
 };
+
+// Pinned to three-globe major 2 (the range globe.gl@2.46.2 depends on) so textures
+// can't change underneath us with a breaking release.
+const TEXTURE_BASE = 'https://cdn.jsdelivr.net/npm/three-globe@2/example/img';
 
 // --- ATTACK TYPES ---
 const ATTACK_TYPES = [
@@ -185,8 +189,8 @@ function initGlobe() {
 
     try {
         globe = Globe()(container)
-            .globeImageUrl('https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg')
-            .bumpImageUrl('https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-topology.png')
+            .globeImageUrl(`${TEXTURE_BASE}/earth-night.jpg`)
+            .bumpImageUrl(`${TEXTURE_BASE}/earth-topology.png`)
             .backgroundColor('rgba(0,0,0,0)')
             .atmosphereColor('#00ff41')
             .atmosphereAltitude(0.2)
@@ -453,11 +457,17 @@ function init() {
         window.addEventListener('resize', handleResize, { passive: true });
     }
 
-    window.addEventListener('pagehide', () => {
-        stopSimulation();
-        if (resizeObserver) resizeObserver.disconnect();
-        window.removeEventListener('resize', handleResize);
-    }, { once: true });
+    // Pause when the tab is hidden so timers and arcs don't pile up in the background.
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopSimulation();
+        else startSimulation();
+    });
+
+    window.addEventListener('pagehide', stopSimulation);
+    // Restore after back/forward-cache navigation.
+    window.addEventListener('pageshow', event => {
+        if (event.persisted && !document.hidden) startSimulation();
+    });
 }
 
 init();

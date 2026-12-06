@@ -25,10 +25,28 @@ test('all application DOM references exist in the HTML document', () => {
 });
 
 test('static runtime assets referenced by HTML exist', () => {
-    for (const [, assetPath] of html.matchAll(/(?:src|href)=["'](?!https?:|\/\/|#)([^"']+)["']/g)) {
-        assert.ok(existsSync(resolve(root, assetPath)), `Missing local asset: ${assetPath}`);
+    for (const [, assetPath] of html.matchAll(/(?:src|href)=["'](?!https?:|data:|\/\/|#)([^"']+)["']/g)) {
+        const cleanPath = assetPath.split(/[?#]/)[0];
+        assert.ok(existsSync(resolve(root, cleanPath)), `Missing local asset: ${assetPath}`);
     }
     assert.ok(existsSync(resolve(root, 'LICENSE')));
+});
+
+test('cache-busting query matches package version', () => {
+    const { version } = JSON.parse(read('package.json'));
+    assert.match(html, new RegExp(`href="style\\.css\\?v=${version.replace(/\./g, '\\.')}"`));
+    assert.match(html, new RegExp(`src="app\\.js\\?v=${version.replace(/\./g, '\\.')}"`));
+});
+
+test('remote textures are version-ranged and a favicon is declared', () => {
+    assert.match(app, /three-globe@\d+\/example\/img/);
+    assert.doesNotMatch(app, /three-globe\/example/);
+    assert.match(html, /<link rel="icon"/);
+});
+
+test('simulation pauses while the tab is hidden', () => {
+    assert.match(app, /addEventListener\('visibilitychange'/);
+    assert.match(app, /addEventListener\('pageshow'/);
 });
 
 test('Content Security Policy avoids permissive script execution directives', () => {

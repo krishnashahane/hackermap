@@ -58,7 +58,9 @@ GitHub Actions runs these checks for pushes and pull requests to `main`.
 - The globe.gl script is version-pinned and constrained by a Content Security Policy.
 - No user input is evaluated or executed.
 - Simulation history, visible feed entries, active arcs, and pending burst timers are bounded or cleaned up.
-- Timers stop on page exit, and globe sizing responds to container changes.
+- Timers stop on page exit and while the tab is hidden, and resume when it returns.
+- Local `style.css` and `app.js` use a `?v=<package version>` query so browsers fetch fresh copies after a release; bump it together with `package.json`.
+- Globe textures are loaded from `three-globe@2` (version-ranged, not "latest").
 - Reduced-motion preferences disable continuous globe rotation and decorative animation.
 
 For production hosting, configure HTTP response headers at the hosting layer as well. In particular, set `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and a `frame-ancestors` directive in the HTTP Content-Security-Policy header. The `frame-ancestors` directive is not enforced when supplied through a CSP meta element.
@@ -67,6 +69,7 @@ For production hosting, configure HTTP response headers at the hosting layer as 
 
 ```text
 hackermap/
+├── .github/dependabot.yml
 ├── .github/workflows/quality.yml
 ├── tests/quality.test.mjs
 ├── app.js
